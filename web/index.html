@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Appium Locator Inspector</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f3f5f9;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header {
+      padding: 22px max(24px, calc((100% - 1180px) / 2));
+      background: #092d66;
+      color: #fff;
+    }
+    header h1 { margin: 0 0 5px; font-size: 22px; }
+    header p { margin: 0; color: #d3e2ff; font-size: 14px; }
+    main { max-width: 1180px; margin: 24px auto; padding: 0 20px 36px; }
+    .status-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .card, .panel {
+      border: 1px solid #e0e5ee;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 2px 8px #18325b0b;
+    }
+    .card { padding: 17px 19px; min-height: 100px; }
+    .card h2, .panel h2 { margin: 0 0 9px; font-size: 15px; }
+    .state { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #9aa5b5; }
+    .dot.ok { background: #17834c; }
+    .dot.bad { background: #c53737; }
+    .muted, .error { margin: 6px 0 0; font-size: 13px; color: #69758a; }
+    .error { color: #a32929; }
+    .panel { margin-top: 16px; padding: 18px; }
+    .toolbar, .session-controls, .form-row { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+    label { display: grid; gap: 5px; color: #526078; font-size: 12px; }
+    select, input {
+      min-width: 190px;
+      height: 38px;
+      border: 1px solid #cbd3df;
+      border-radius: 7px;
+      padding: 0 10px;
+      background: #fff;
+      color: #172033;
+      font: inherit;
+    }
+    button {
+      min-height: 38px;
+      padding: 0 13px;
+      border: 0;
+      border-radius: 7px;
+      color: white;
+      background: #155ac4;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button.secondary { color: #263650; background: #e9edf4; }
+    button.danger { background: #a32929; }
+    button:disabled { cursor: not-allowed; opacity: .5; }
+    .hint { margin: 11px 0 0; color: #69758a; font-size: 12px; }
+    .session-controls { margin-top: 16px; padding-top: 16px; border-top: 1px solid #edf0f5; }
+    .session-form { margin-top: 14px; }
+    .session-form summary { color: #155ac4; cursor: pointer; font-size: 13px; font-weight: 650; }
+    .session-form .form-row { margin-top: 12px; }
+    .caps-label { margin-top: 12px; }
+    textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd3df;
+      border-radius: 7px;
+      color: #172033;
+      font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      resize: vertical;
+    }
+    .message { min-height: 20px; margin: 10px 0 0; color: #17834c; font-size: 13px; }
+    .message.error { color: #a32929; }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: 16px; align-items: start; }
+    .element-list { display: grid; gap: 8px; max-height: 520px; overflow: auto; }
+    .element {
+      width: 100%;
+      padding: 11px 12px;
+      text-align: left;
+      color: #172033;
+      background: #f7f9fc;
+      border: 1px solid #e1e6ef;
+      font-weight: 400;
+    }
+    .element.selected { border-color: #155ac4; box-shadow: 0 0 0 2px #155ac420; }
+    .element strong { display: block; overflow-wrap: anywhere; font-size: 13px; }
+    .element small { display: block; margin-top: 4px; color: #69758a; }
+    .locator-output { min-height: 150px; }
+    .locator-output pre, .xml-output {
+      overflow: auto;
+      padding: 12px;
+      border-radius: 8px;
+      background: #111827;
+      color: #dbeafe;
+      font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .xml-output { max-height: 320px; white-space: pre; }
+    .locator-output pre { margin: 10px 0; }
+    .element-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .empty { color: #69758a; font-size: 13px; }
+    .xml-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    @media (max-width: 760px) {
+      main { margin-top: 15px; }
+      .status-grid, .content-grid { grid-template-columns: 1fr; }
+      .toolbar, .session-controls { align-items: stretch; }
+      .toolbar > *, .session-controls > * { width: 100%; }
+      select, input { width: 100%; }
+    }
+    .tabs { display: flex; gap: 8px; margin: 12px 0; }
+    .tabs button.active { background: #1f6feb; color: #fff; }
+    .hidden { display: none !important; }
+    .flow-grid { display: grid; grid-template-columns: minmax(240px, 380px) 1fr; gap: 16px; align-items: start; }
+    .flow-screen { width: 100%; cursor: crosshair; border: 1px solid #8884; border-radius: 6px; display: block; }
+    .flow-screen.busy { opacity: .5; cursor: progress; }
+    .flow-steps { padding-left: 20px; }
+    .flow-steps li { margin-bottom: 8px; }
+    .flow-steps code, .flow-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+    .flow-code { white-space: pre-wrap; background: #8881; padding: 10px; border-radius: 6px; }
+    @media (max-width: 800px) { .flow-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Appium Locator Inspector</h1>
+    <p>Inspecciona una sesión Android local, captura el XML y obtiene localizadores por reglas deterministas.</p>
+  </header>
+  <main>
+    <section class="status-grid" aria-label="Estado de infraestructura">
+      <article class="card">
+        <h2>Appium local</h2>
+        <div class="state"><span id="appium-dot" class="dot"></span><span id="appium-state">Consultando…</span></div>
+        <p id="appium-detail" class="muted"></p>
+      </article>
+      <article class="card">
+        <h2>Dispositivos Android (ADB)</h2>
+        <div class="state"><span id="adb-dot" class="dot"></span><span id="adb-state">Consultando…</span></div>
+        <p id="adb-detail" class="muted"></p>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <label>Dispositivo conectado
+          <select id="device-select"><option value="">Cargando dispositivos…</option></select>
+        </label>
+        <button id="refresh-button" class="secondary" type="button">Actualizar estado</button>
+      </div>
+      <p class="hint">Los dispositivos deben aparecer como <b>device</b>; los estados unauthorized/offline requieren atención en ADB.</p>
+      <div class="session-controls">
+        <label>Sesión Appium
+          <select id="session-select"><option value="">Sin sesiones activas</option></select>
+        </label>
+        <button id="capture-button" type="button" disabled>Capturar XML</button>
+        <button id="close-session-button" class="danger" type="button" disabled>Cerrar sesión</button>
+      </div>
+      <details id="session-form" class="session-form" open>
+        <summary>Iniciar una sesión (Android o iOS)</summary>
+        <div class="form-row">
+          <label>Plataforma
+            <select id="platform-select">
+              <option value="Android">Android</option>
+              <option value="iOS">iOS</option>
+            </select>
+          </label>
+          <button id="template-button" class="secondary" type="button">Cargar plantilla</button>
+        </div>
+        <label class="caps-label">Capabilities (JSON)
+          <textarea id="capabilities-input" spellcheck="false" rows="12"></textarea>
+        </label>
+        <div class="form-row">
+          <button id="start-session-button" type="button">Iniciar sesión</button>
+        </div>
+        <p class="hint">Ingresa las capabilities que usa tu automatización. Las claves que no sean estándar W3C reciben el prefijo <b>appium:</b> automáticamente. Crear la sesión puede tardar hasta 3 minutos.</p>
+      </details>
+      <p id="message" class="message" role="status"></p>
+    </section>
+
+    <div class="tabs">
+      <button id="tab-inspector" class="active" type="button">Inspector</button>
+      <button id="tab-flow" type="button">Grabar flujo E2E</button>
+    </div>
+
+    <section id="view-flow" class="panel hidden">
+      <h2>Grabar flujo E2E</h2>
+      <p class="muted">Recorre el flujo completo haciendo clic sobre la captura. Cada clic se ejecuta en el dispositivo y solo se guarda el localizador del elemento que tocaste.</p>
+      <label><input id="flow-video-enabled" type="checkbox"> Grabar video del flujo (opcional, hasta 3 minutos)</label>
+      <p class="muted">El video puede mostrar datos sensibles. Usa datos de prueba. Descárgalo antes de cerrar o recargar esta página.</p>
+      <p id="flow-video-status" role="status"></p>
+      <a id="flow-video-download" class="hidden">Descargar video MP4</a>
+      <div class="toolbar">
+        <button id="flow-start" type="button">Iniciar grabación</button>
+        <button id="flow-refresh" type="button" disabled>Refrescar pantalla</button>
+        <button id="flow-finish" type="button" disabled>Terminar flujo</button>
+        <button id="flow-clear" type="button" disabled>Limpiar</button>
+      </div>
+      <div class="toolbar">
+        <label>Acción
+          <select id="flow-action">
+            <option value="tap">Hacer clic</option>
+            <option value="type">Seleccionar campo para escribir</option>
+          </select>
+        </label>
+      </div>
+      <form id="flow-type-form" class="hidden">
+        <p id="flow-field-label"></p>
+        <label>Texto a enviar
+          <input id="flow-text" type="password" autocomplete="off" maxlength="10000" required>
+        </label>
+        <label><input id="flow-replace" type="checkbox" checked> Reemplazar texto existente</label>
+        <button id="flow-send" type="submit">Enviar texto y grabar paso</button>
+        <p class="muted">El texto solo se envía a tu Appium. El código generado solicita el valor al ejecutar; no incluye tus datos.</p>
+      </form>
+      <p id="flow-message" class="message" role="status"></p>
+      <p id="flow-error" class="error"></p>
+      <div class="flow-grid">
+        <div><img id="flow-screen" class="flow-screen hidden" alt="Pantalla del dispositivo"></div>
+        <div>
+          <h3>Pasos grabados</h3>
+          <ol id="flow-steps" class="flow-steps"><li class="empty">Aún no hay pasos.</li></ol>
+          <div id="flow-code-box" class="hidden">
+            <h3>Código generado</h3>
+            <button id="flow-copy" type="button">Copiar código</button>
+            <pre id="flow-code" class="flow-code"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="view-inspector">
+    <section class="content-grid">
+      <article class="panel">
+        <h2>Elementos interactivos</h2>
+        <div id="element-list" class="element-list"><p class="empty">Captura el XML para listar elementos.</p></div>
+      </article>
+      <article class="panel locator-output">
+        <h2>Localizador seleccionado</h2>
+        <div id="locator-detail" class="empty">Selecciona un elemento de la lista.</div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="xml-title">
+        <h2>XML de pantalla</h2>
+        <span id="capture-time" class="muted"></span>
+      </div>
+      <pre id="xml-output" class="xml-output">Aún no se ha capturado XML.</pre>
+    </section>
+    </div>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const state = { devices: [], sessions: [], elements: [], selectedElement: null };
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        ...options,
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || `Error HTTP ${response.status}`);
+      return data;
+    }
+
+    function showMessage(text, isError = false) {
+      $("message").textContent = text;
+      $("message").classList.toggle("error", isError);
+    }
+
+    function setStatus(dotId, stateId, detailId, ok, label, detail) {
+      $(dotId).className = `dot ${ok ? "ok" : "bad"}`;
+      $(stateId).textContent = label;
+      $(detailId).textContent = detail || "";
+      $(detailId).className = ok ? "muted" : "error";
+    }
+
+    function renderDevices() {
+      const select = $("device-select");
+      const previous = select.value;
+      select.replaceChildren();
+      const available = state.devices.filter((device) => device.state === "device");
+      if (!available.length) {
+        const option = new Option("No hay dispositivos autorizados", "");
+        select.add(option);
+      }
+      for (const device of available) {
+        const label = [device.udid, device.details.model, device.details.product]
+          .filter(Boolean).join(" · ");
+        select.add(new Option(label, device.udid));
+      }
+      if (available.some((device) => device.udid === previous)) select.value = previous;
+    }
+
+    function renderSessions() {
+      const select = $("session-select");
+      const previous = select.value;
+      select.replaceChildren();
+      if (!state.sessions.length) select.add(new Option("Sin sesiones activas", ""));
+      for (const session of state.sessions) {
+        const caps = session.capabilities || {};
+        const label = [caps.deviceName || caps.udid || "Dispositivo", session.id]
+          .filter(Boolean).join(" · ");
+        select.add(new Option(label, session.id));
+      }
+      if (state.sessions.some((session) => session.id === previous)) select.value = previous;
+      const hasSession = Boolean(select.value);
+      $("capture-button").disabled = !hasSession;
+      $("close-session-button").disabled = !hasSession || Boolean(flow.videoSession) || flow.busy;
+    }
+
+    async function refresh() {
+      $("refresh-button").disabled = true;
+      try {
+        const [status, sessionsResult] = await Promise.all([
+          api("/api/status"),
+          api("/api/sessions").catch((error) => ({ sessions: [], error: error.message })),
+        ]);
+        state.devices = status.adb.devices || [];
+        state.sessions = sessionsResult.sessions || [];
+        renderDevices();
+        renderSessions();
+        const appium = status.appium;
+        setStatus(
+          "appium-dot", "appium-state", "appium-detail",
+          appium.connected, appium.connected ? "Disponible" : "No disponible",
+          appium.error || (appium.ready === false ? "El servidor aún no está listo." : "El servidor respondió correctamente."),
+        );
+        const adb = status.adb;
+        const readyCount = (adb.devices || []).filter((device) => device.state === "device").length;
+        setStatus(
+          "adb-dot", "adb-state", "adb-detail",
+          adb.available, adb.available ? `${readyCount} autorizado(s)` : "No disponible",
+          adb.error || (adb.devices.length ? `${adb.devices.length} dispositivo(s) detectado(s).` : "Conecta un Android y habilita la depuración USB."),
+        );
+        if (sessionsResult.error) showMessage(sessionsResult.error, true);
+        else if (!state.sessions.length) {
+          $("session-form").open = true;
+          showMessage(
+            appium.connected && readyCount
+              ? "Appium y el dispositivo están disponibles, pero falta iniciar una sesión Android para poder capturar el XML."
+              : "Inicia una sesión Android cuando Appium y el dispositivo estén disponibles.",
+            !appium.connected || !readyCount,
+          );
+        }
+      } catch (error) {
+        showMessage(error.message, true);
+      } finally {
+        $("refresh-button").disabled = false;
+      }
+    }
+
+    function renderElements() {
+      const list = $("element-list");
+      list.replaceChildren();
+      if (!state.elements.length) {
+        list.append(Object.assign(document.createElement("p"), {
+          className: "empty", textContent: "No se detectaron elementos interactivos con atributos identificables.",
+        }));
+        return;
+      }
+      state.elements.forEach((element, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "element" + (state.selectedElement === index ? " selected" : "");
+        const title = document.createElement("strong");
+        title.textContent = element.name || element.className || "Elemento";
+        const sub = document.createElement("small");
+        sub.textContent = `${element.className || "Vista"}${element.strategy ? ` · ${element.strategy}` : " · Sin localizador estable"}`;
+        button.append(title, sub);
+        button.addEventListener("click", () => selectElement(index));
+        list.append(button);
+      });
+    }
+
+    function selectElement(index) {
+      state.selectedElement = index;
+      const element = state.elements[index];
+      renderElements();
+      const detail = $("locator-detail");
+      detail.replaceChildren();
+      const heading = document.createElement("p");
+      heading.textContent = `${element.strategy || "Sin estrategia estable"}${element.value ? `: ${element.value}` : ""}`;
+      detail.append(heading);
+      if (element.pythonCode) {
+        const code = document.createElement("pre");
+        code.textContent = `from appium.webdriver.common.appiumby import AppiumBy\n\n${element.pythonCode}`;
+        detail.append(code);
+      } else {
+        const warning = document.createElement("p");
+        warning.className = "empty";
+        warning.textContent = "Este elemento no tiene un atributo estable para crear un localizador confiable.";
+        detail.append(warning);
+      }
+      if (element.xpathAlternative) {
+        const alt = document.createElement("p");
+        alt.className = "muted";
+        alt.textContent = `XPath alternativo: ${element.xpathAlternative}`;
+        detail.append(alt);
+      }
+      if (element.bounds) {
+        const actions = document.createElement("div");
+        actions.className = "element-actions";
+        const tap = document.createElement("button");
+        tap.type = "button";
+        tap.textContent = "Tocar elemento en dispositivo";
+        tap.addEventListener("click", () => tapElement(element.bounds));
+        actions.append(tap);
+        detail.append(actions);
+      }
+    }
+
+    function renderCapture(data) {
+      state.elements = data.elements || [];
+      state.selectedElement = null;
+      $("xml-output").textContent = data.xml;
+      $("capture-time").textContent = new Date().toLocaleTimeString();
+      $("locator-detail").textContent = "Selecciona un elemento de la lista.";
+      $("locator-detail").className = "empty";
+      renderElements();
+      showMessage(`XML capturado · ${state.elements.length} elemento(s) interactivo(s).`);
+    }
+
+    async function capture() {
+      const sessionId = $("session-select").value;
+      if (!sessionId) return showMessage("Selecciona una sesión de Appium.", true);
+      $("capture-button").disabled = true;
+      try {
+        renderCapture(await api("/api/capture", {
+          method: "POST", body: JSON.stringify({ sessionId }),
+        }));
+      } catch (error) {
+        showMessage(error.message, true);
+      } finally {
+        $("capture-button").disabled = false;
+      }
+    }
+
+    async function tapElement(bounds) {
+      const sessionId = $("session-select").value;
+      try {
+        renderCapture(await api("/api/tap", {
+          method: "POST",
+          body: JSON.stringify({ sessionId, x: bounds.centerX, y: bounds.centerY }),
+        }));
+      } catch (error) {
+        showMessage(error.message, true);
+      }
+    }
+
+    const templates = {
+      Android: {
+        platformName: "Android",
+        "appium:automationName": "UiAutomator2",
+        "appium:deviceName": "emulator-5554",
+        "appium:udid": "emulator-5554",
+        "appium:appPackage": "com.ejemplo.app",
+        "appium:appActivity": "com.ejemplo.app.MainActivity",
+        "appium:noReset": true,
+        "appium:newCommandTimeout": 3600,
+      },
+      iOS: {
+        platformName: "iOS",
+        "appium:automationName": "XCUITest",
+        "appium:deviceName": "iPhone 15",
+        "appium:platformVersion": "17.5",
+        "appium:bundleId": "com.ejemplo.app",
+        "appium:noReset": true,
+        "appium:newCommandTimeout": 3600,
+      },
+    };
+
+    function loadTemplate() {
+      const platform = $("platform-select").value;
+      const template = { ...templates[platform] };
+      const udid = $("device-select").value;
+      if (platform === "Android" && udid) {
+        template["appium:deviceName"] = udid;
+        template["appium:udid"] = udid;
+      }
+      $("capabilities-input").value = JSON.stringify(template, null, 2);
+    }
+
+    async function startSession() {
+      if (flow.videoSession || flow.busy) return showMessage("Primero termina la grabación del flujo.", true);
+      let capabilities;
+      try {
+        capabilities = JSON.parse($("capabilities-input").value);
+      } catch (error) {
+        return showMessage(`Las capabilities no son un JSON válido: ${error.message}`, true);
+      }
+      $("start-session-button").disabled = true;
+      showMessage("Creando sesión en Appium; puede tardar varios segundos…");
+      try {
+        const data = await api("/api/sessions", {
+          method: "POST",
+          body: JSON.stringify({ capabilities }),
+        });
+        await refresh();
+        $("session-select").value = data.session.id;
+        renderSessions();
+        await capture();
+      } catch (error) {
+        showMessage(error.message, true);
+      } finally {
+        $("start-session-button").disabled = false;
+      }
+    }
+
+    async function closeSession() {
+      if (flow.videoSession || flow.busy) return showMessage("Primero termina la grabación del flujo.", true);
+      const sessionId = $("session-select").value;
+      if (!sessionId) return;
+      $("close-session-button").disabled = true;
+      try {
+        const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}`, { method: "DELETE" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || `Error HTTP ${response.status}`);
+        showMessage(data.message);
+        await refresh();
+      } catch (error) {
+        showMessage(error.message, true);
+      }
+    }
+
+    const flow = { steps: [], busy: false, active: false, field: null, videoSession: null, videoUrl: null };
+
+    function resetFlowField() {
+      flow.field = null;
+      $("flow-text").value = "";
+      $("flow-type-form").classList.add("hidden");
+    }
+
+    function setFlowBusy(busy) {
+      flow.busy = busy;
+      ["flow-start", "flow-action", "flow-send", "session-select", "flow-clear", "flow-finish", "flow-refresh"].forEach((id) => {
+        $(id).disabled = busy;
+      });
+      $("flow-refresh").disabled = busy || !flow.active;
+      $("flow-finish").disabled = busy || !(flow.steps.length || flow.active || flow.videoSession);
+      $("flow-clear").disabled = busy || !flow.steps.length;
+      $("flow-start").disabled = busy || flow.active || Boolean(flow.videoSession);
+      $("flow-video-enabled").disabled = busy || flow.active || Boolean(flow.videoSession);
+      ["session-select", "close-session-button", "start-session-button"].forEach((id) => {
+        $(id).disabled = busy || Boolean(flow.videoSession);
+      });
+      $("close-session-button").disabled ||= !$("session-select").value;
+      $("flow-screen").classList.toggle("busy", busy);
+    }
+
+    function flowMessage(text, isError = false) {
+      $("flow-message").textContent = text;
+      if (isError) $("flow-error").textContent = `Último error: ${text}`;
+      $("flow-message").classList.toggle("error", isError);
+    }
+
+    function renderFlow() {
+      const list = $("flow-steps");
+      list.textContent = "";
+      if (!flow.steps.length) {
+        const li = document.createElement("li");
+        li.className = "empty";
+        li.textContent = "Aún no hay pasos.";
+        list.appendChild(li);
+      }
+      flow.steps.forEach((step, index) => {
+        const li = document.createElement("li");
+        const code = document.createElement("code");
+        code.textContent = step.action === "type"
+          ? `${step.pythonCode}.send_keys(texto_del_paso_${index + 1})`
+          : step.pythonCode;
+        const label = document.createElement("div");
+        label.className = "muted";
+        label.textContent = `${step.action === "type" ? "Escribir · " : ""}${step.name || step.className} · ${step.strategy}`;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "Quitar";
+        remove.addEventListener("click", () => { if (!flow.busy) { flow.steps.splice(index, 1); renderFlow(); } });
+        li.append(label, code, document.createElement("br"), remove);
+        list.appendChild(li);
+      });
+      $("flow-clear").disabled = !flow.steps.length;
+      $("flow-finish").disabled = !(flow.steps.length || flow.active || flow.videoSession);
+      $("flow-code-box").classList.add("hidden");
+    }
+
+    function setFlowActive(active) {
+      flow.active = active;
+      resetFlowField();
+      $("flow-refresh").disabled = !active;
+      $("flow-screen").classList.toggle("hidden", !active);
+    }
+
+    function setScreenshot(b64) {
+      $("flow-screen").src = `data:image/png;base64,${b64}`;
+      $("flow-screen").classList.remove("hidden");
+    }
+
+    async function flowStart() {
+      if (flow.busy) return;
+      const sessionId = $("session-select").value;
+      if (!sessionId) return flowMessage("Primero crea o selecciona una sesión de Appium.", true);
+      setFlowBusy(true);
+      try {
+        flowMessage("Cargando pantalla...");
+        const data = await api("/api/flow/screen", { method: "POST", body: JSON.stringify({ sessionId }) });
+        setScreenshot(data.screenshot);
+        setFlowActive(true);
+        if ($("flow-video-enabled").checked) {
+          try {
+            await api("/api/flow/video/start", { method: "POST", body: JSON.stringify({ sessionId }) });
+          } catch (error) {
+            $("flow-video-status").textContent = "No se pudo iniciar el video. El flujo sigue disponible sin video.";
+            throw error;
+          }
+          flow.videoSession = sessionId;
+          $("flow-video-status").textContent = "Video grabando (máximo 3 minutos). Pulsa Terminar flujo para recuperarlo.";
+        }
+        flowMessage("Grabando: haz clic sobre la captura en el orden de tu flujo.");
+      } catch (error) {
+        flowMessage(error.message, true);
+      } finally {
+        setFlowBusy(false);
+      }
+    }
+
+    async function flowRefresh() {
+      if (flow.busy) return;
+      resetFlowField();
+      setFlowBusy(true);
+      try {
+        const data = await api("/api/flow/screen", { method: "POST", body: JSON.stringify({ sessionId: $("session-select").value }) });
+        setScreenshot(data.screenshot);
+        flowMessage("Pantalla actualizada.");
+      } catch (error) {
+        flowMessage(error.message, true);
+      } finally {
+        setFlowBusy(false);
+      }
+    }
+
+    async function flowClick(event) {
+      if (!flow.active || flow.busy) return;
+      const img = $("flow-screen");
+      const rect = img.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width;
+      const y = (event.clientY - rect.top) / rect.height;
+      resetFlowField();
+      setFlowBusy(true);
+      try {
+        if ($("flow-action").value === "type") {
+          const data = await api("/api/flow/field", {
+            method: "POST",
+            body: JSON.stringify({ sessionId: $("session-select").value, x, y }),
+          });
+          flow.field = { x, y };
+          $("flow-field-label").textContent = `Campo seleccionado: ${data.field}`;
+          $("flow-type-form").classList.remove("hidden");
+          $("flow-text").focus();
+          flowMessage("Escribe el texto en el formulario y pulsa Enviar texto y grabar paso.");
+          return;
+        }
+        const data = await api("/api/flow/tap", {
+          method: "POST",
+          body: JSON.stringify({ sessionId: $("session-select").value, x, y }),
+        });
+        flow.steps.push(data.step);
+        setScreenshot(data.screenshot);
+        renderFlow();
+        flowMessage(`Paso ${flow.steps.length} grabado.`);
+      } catch (error) {
+        flowMessage(error.message, true);
+      } finally {
+        setFlowBusy(false);
+      }
+    }
+
+    async function flowType(event) {
+      event.preventDefault();
+      if (!flow.active || flow.busy || !flow.field) return;
+      setFlowBusy(true);
+      try {
+        const data = await api("/api/flow/type", {
+          method: "POST",
+          body: JSON.stringify({
+            sessionId: $("session-select").value, ...flow.field,
+            text: $("flow-text").value, clear: $("flow-replace").checked,
+          }),
+        });
+        flow.steps.push(data.step);
+        resetFlowField();
+        if (data.screenshot) setScreenshot(data.screenshot);
+        else $("flow-screen").classList.add("hidden");
+        renderFlow();
+        flowMessage(data.warning || `Paso ${flow.steps.length}: escritura grabada. Cambia a Hacer clic para continuar.`, Boolean(data.warning));
+      } catch (error) {
+        flowMessage(error.message, true);
+      } finally {
+        setFlowBusy(false);
+      }
+    }
+
+    async function flowFinish() {
+      if (flow.busy) return;
+      setFlowBusy(true);
+      let videoError = null;
+      try {
+        if (flow.videoSession) {
+          $("flow-video-status").textContent = "Recuperando video...";
+          const response = await fetch("/api/flow/video/stop", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sessionId: flow.videoSession }),
+          });
+          if (!response.ok) {
+            const data = await response.json();
+            throw new Error(data.error || `Error HTTP ${response.status}`);
+          }
+          const blob = await response.blob();
+          if (!blob.size) throw new Error("Se recibió un video vacío.");
+          if (flow.videoUrl) URL.revokeObjectURL(flow.videoUrl);
+          flow.videoUrl = URL.createObjectURL(blob);
+          const download = $("flow-video-download");
+          download.href = flow.videoUrl;
+          download.download = `flujo-e2e-${new Date().toISOString().replace(/[:.]/g, "-")}.mp4`;
+          download.classList.remove("hidden");
+          flow.videoSession = null;
+          $("flow-video-status").textContent = "Video listo. Pulsa Descargar video MP4 para guardarlo en tu equipo.";
+        }
+      } catch (error) {
+        videoError = error.message;
+        $("flow-video-status").textContent = `No se pudo recuperar el video: ${videoError}. Pulsa Terminar flujo para reintentar. No cierres la sesión.`;
+      }
+      const lines = ["from appium.webdriver.common.appiumby import AppiumBy"];
+      if (flow.steps.some((step) => step.action === "type")) lines.push("from getpass import getpass");
+      lines.push("");
+      flow.steps.forEach((step, i) => {
+        lines.push(`# Paso ${i + 1}`);
+        if (step.action === "type") {
+          if (step.clear) lines.push(`${step.pythonCode}.clear()`);
+          lines.push(`${step.pythonCode}.send_keys(getpass("Texto del paso ${i + 1}: "))`);
+        } else {
+          lines.push(`${step.pythonCode}.click()`);
+        }
+      });
+      $("flow-code").textContent = lines.join("\n");
+      $("flow-code-box").classList.remove("hidden");
+      setFlowActive(false);
+      flowMessage(videoError || "Flujo terminado. Copia el código generado.", Boolean(videoError));
+      setFlowBusy(false);
+    }
+
+    function switchTab(flowTab) {
+      $("view-flow").classList.toggle("hidden", !flowTab);
+      $("view-inspector").classList.toggle("hidden", flowTab);
+      $("tab-flow").classList.toggle("active", flowTab);
+      $("tab-inspector").classList.toggle("active", !flowTab);
+    }
+
+    $("tab-inspector").addEventListener("click", () => switchTab(false));
+    $("tab-flow").addEventListener("click", () => switchTab(true));
+    $("flow-start").addEventListener("click", flowStart);
+    $("flow-refresh").addEventListener("click", flowRefresh);
+    $("flow-screen").addEventListener("click", flowClick);
+    $("flow-type-form").addEventListener("submit", flowType);
+    $("flow-action").addEventListener("change", () => {
+      resetFlowField();
+      flowMessage($("flow-action").value === "type"
+        ? "Haz clic sobre el campo de texto en la captura y luego escribe en el formulario."
+        : "Haz clic sobre la captura para continuar el flujo.");
+    });
+    $("session-select").addEventListener("change", () => setFlowActive(false));
+    $("flow-finish").addEventListener("click", flowFinish);
+    $("flow-clear").addEventListener("click", () => { flow.steps = []; resetFlowField(); renderFlow(); });
+    $("flow-copy").addEventListener("click", () => navigator.clipboard.writeText($("flow-code").textContent).then(() => flowMessage("Código copiado.")));
+    window.addEventListener("beforeunload", (event) => {
+      if (flow.videoSession || flow.videoUrl) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    });
+
+    $("refresh-button").addEventListener("click", refresh);
+    $("capture-button").addEventListener("click", capture);
+    $("start-session-button").addEventListener("click", startSession);
+    $("template-button").addEventListener("click", loadTemplate);
+    $("platform-select").addEventListener("change", loadTemplate);
+    loadTemplate();
+    $("close-session-button").addEventListener("click", closeSession);
+    refresh();
+  </script>
+</body>
+</html>
