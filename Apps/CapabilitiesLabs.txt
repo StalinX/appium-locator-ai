@@ -1,0 +1,10 @@
+{
+  "platformName": "Android",
+  "appium:platformVersion": "16",
+  "appium:deviceName": "emulator-5554",
+  "appium:udid": "emulator-5554",
+  "appium:automationName": "UiAutomator2",
+  "appium:app": "C:/Users/supor/OneDrive/Desktop/appium-locator-ai/Apps/Labs.apk",
+  "appium:noReset": true,
+  "appium:fullReset": false
+}
